@@ -5,12 +5,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: for f in *.zip; do unzip -o "$f"; done
+      - name: প্রজেক্ট জিপ খোলো
+        run: |
+          set -e
+          Z=$(find . -maxdepth 2 -name 'AIFriend3D*.zip' | head -n1)
+          echo "zip: $Z"
+          mkdir -p /tmp/proj && unzip -q "$Z" -d /tmp/proj
+          S=$(find /tmp/proj -name settings.gradle.kts | head -n1)
+          echo "PROJ=$(dirname "$S")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: 8.5 }
-      - run: gradle assembleDebug --no-daemon
-        working-directory: AIFriend
+      - name: বিল্ড
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug --no-daemon --stacktrace --console=plain
       - uses: actions/upload-artifact@v4
-        with: { name: AIFriend-APK, path: AIFriend/app/build/outputs/apk/debug/*.apk }
+        with:
+          name: AIFriend-APK
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
+
